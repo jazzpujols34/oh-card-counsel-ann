@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: #faf7f2;
+    color: #3a3530;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 15% 10%, rgba(143,170,139,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 85% 90%, rgba(212,165,160,0.16) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 90% 15%, rgba(201,169,110,0.10) 0%, transparent 60%);
+    z-index: 0;
+  }
+  .frame {
+    position: absolute; inset: 36px;
+    border: 1px solid rgba(201,169,110,0.35);
+    border-radius: 32px;
+    z-index: 1;
+  }
+  .stage {
+    position: relative; z-index: 2;
+    width: 100%; height: 100%;
+    display: flex; align-items: center;
+    padding: 0 96px;
+  }
+  .left { flex: 1.05; }
+  .emblem {
+    width: 92px; height: 92px;
+    border: 1.5px solid #c9a96e;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px;
+    background: linear-gradient(135deg, #f2e8d5, #faf7f2);
+    margin-bottom: 36px;
+  }
+  h1 {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 96px; font-weight: 300;
+    letter-spacing: 0.18em;
+    line-height: 1;
+    margin-bottom: 28px;
+    color: #3a3530;
+  }
+  .subtitle {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 28px; font-weight: 300;
+    color: #6b6460;
+    letter-spacing: 0.18em;
+    margin-bottom: 56px;
+  }
+  .tagline {
+    display: inline-block;
+    padding: 10px 22px;
+    border: 1px solid #c8d8c5;
+    border-radius: 999px;
+    font-size: 16px;
+    color: #6b6460;
+    letter-spacing: 0.12em;
+    background: rgba(255,255,255,0.5);
+  }
+  .right {
+    flex: 1;
+    position: relative;
+    height: 480px;
+  }
+  .card {
+    position: absolute;
+    width: 200px; height: 300px;
+    border-radius: 18px;
+    border: 1px solid rgba(0,0,0,0.06);
+    box-shadow: 0 18px 36px rgba(58,53,48,0.10);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .card-top { padding: 16px 16px 8px; }
+  .card-no { font-size: 11px; color: #a09890; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .card-name {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 500;
+    color: #3a3530;
+    line-height: 1.4;
+  }
+  .card-icon {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 56px;
+    opacity: 0.75;
+  }
+  .card-strip {
+    padding: 8px 16px 14px;
+    font-size: 11px;
+    color: #6b6460;
+    letter-spacing: 0.06em;
+  }
+  .card.emotion {
+    background: linear-gradient(160deg, #f5ede8 0%, #edd8d4 100%);
+    top: 30px; left: 0;
+    transform: rotate(-9deg);
+  }
+  .card.emotion .card-name { font-size: 13px; font-weight: 400; }
+  .card.thought {
+    background: linear-gradient(160deg, #edf3ed 0%, #d8e5d7 100%);
+    top: 70px; left: 150px;
+    transform: rotate(0deg);
+    z-index: 2;
+  }
+  .card.thought .card-name { font-size: 16px; }
+  .card.action {
+    background: linear-gradient(160deg, #f5f0e6 0%, #ecdfc8 100%);
+    top: 30px; left: 300px;
+    transform: rotate(9deg);
+  }
+  .card.action .card-name { font-size: 13px; font-weight: 400; }
+  .corner-mark {
+    position: absolute;
+    bottom: 64px; right: 80px;
+    z-index: 3;
+    font-family: 'Noto Serif TC', serif;
+    font-size: 14px;
+    color: #a09890;
+    letter-spacing: 0.3em;
+  }
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<div class="stage">
+  <div class="left">
+    <div class="emblem">🌿</div>
+    <h1>心語牌卡</h1>
+    <p class="subtitle">情緒探索 · 覺察引導</p>
+    <span class="tagline">抽三張牌，傾聽自己</span>
+  </div>
+  <div class="right">
+    <div class="card emotion">
+      <div class="card-top">
+        <div class="card-no">No. 01</div>
+        <div class="card-name">情緒牌</div>
+      </div>
+      <div class="card-icon">❀</div>
+      <div class="card-strip">EMOTION · 此刻的感受</div>
+    </div>
+    <div class="card thought">
+      <div class="card-top">
+        <div class="card-no">No. 02</div>
+        <div class="card-name">思緒牌</div>
+      </div>
+      <div class="card-icon">✦</div>
+      <div class="card-strip">THOUGHT · 內在的對話</div>
+    </div>
+    <div class="card action">
+      <div class="card-top">
+        <div class="card-no">No. 03</div>
+        <div class="card-name">行動牌</div>
+      </div>
+      <div class="card-icon">◈</div>
+      <div class="card-strip">ACTION · 下一步的方向</div>
+    </div>
+  </div>
+</div>
+<div class="corner-mark">XĪNYǓ</div>
+</body>
+</html>
