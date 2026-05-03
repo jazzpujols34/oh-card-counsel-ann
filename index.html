@@ -149,9 +149,104 @@
   .error-msg { background: #fff0ee; border: 1px solid #f0c0ba; border-radius: 12px; padding: 16px 20px; font-size: 14px; color: #8b4040; line-height: 1.7; display: none; margin-bottom: 20px; }
   .error-msg.visible { display: block; }
   @media (max-width: 480px) { :root { --card-w: 130px; --card-h: 200px; } h1 { font-size: 22px; } .panel-body { padding: 20px; } }
+
+  /* --- Soft access gate --- */
+  .gate-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--cream);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .gate-overlay::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(143,170,139,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 90%, rgba(212,165,160,0.10) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .gate-card {
+    position: relative; z-index: 1;
+    background: var(--white); border: 1px solid #e8e0d8; border-radius: 24px;
+    padding: 44px 36px; max-width: 380px; width: 100%; text-align: center;
+    box-shadow: 0 12px 40px rgba(58,53,48,0.08);
+  }
+  .gate-emblem {
+    width: 56px; height: 56px; margin: 0 auto 20px;
+    border: 1.5px solid var(--gold); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    background: linear-gradient(135deg, var(--gold-light), var(--cream));
+  }
+  .gate-title { font-family: 'Noto Serif TC', serif; font-size: 24px; font-weight: 300; letter-spacing: 0.18em; margin-bottom: 8px; color: var(--ink); }
+  .gate-subtitle { font-size: 13px; color: var(--ink-light); letter-spacing: 0.1em; margin-bottom: 28px; line-height: 1.7; }
+  .gate-input {
+    width: 100%; padding: 14px 18px; margin-bottom: 14px;
+    background: var(--cream); border: 1px solid #e0d8d0; border-radius: 12px;
+    font-family: 'Noto Sans TC', sans-serif; font-size: 15px; color: var(--ink);
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    text-align: center; letter-spacing: 0.08em;
+  }
+  .gate-input:focus { border-color: var(--sage); box-shadow: 0 0 0 3px rgba(143,170,139,0.15); }
+  .gate-btn {
+    display: block; width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--sage) 0%, #7a9876 100%);
+    color: var(--white); border: none; border-radius: 50px;
+    font-family: 'Noto Serif TC', serif; font-size: 15px; letter-spacing: 0.12em;
+    cursor: pointer; transition: opacity 0.2s, transform 0.15s;
+  }
+  .gate-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .gate-error { font-size: 12px; color: #8b4040; min-height: 18px; margin-top: 12px; letter-spacing: 0.05em; }
+  .gate-msg { font-family: 'Noto Serif TC', serif; font-size: 15px; line-height: 1.9; color: var(--ink-mid); }
+  .gate-foot { font-size: 11px; color: var(--ink-light); letter-spacing: 0.08em; margin-top: 24px; }
 </style>
 </head>
 <body>
+<div id="gateOverlay" class="gate-overlay" style="display:none">
+  <div class="gate-card">
+    <div class="gate-emblem">🌿</div>
+    <h2 class="gate-title">心語牌卡</h2>
+    <p class="gate-subtitle" id="gateSubtitle">請輸入通行碼以進入</p>
+    <div id="gateForm">
+      <input type="password" id="gatePass" class="gate-input" placeholder="passcode" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="gate-btn" type="button" onclick="checkGate()">進入</button>
+      <p class="gate-error" id="gateError"></p>
+    </div>
+    <div id="gateExpired" style="display:none">
+      <p class="gate-msg">此連結已於 2026/10/31 關閉<br>感謝您的參與</p>
+    </div>
+    <p class="gate-foot">情緒探索 · 覺察引導</p>
+  </div>
+</div>
+<script>
+(function () {
+  var PASSCODE = 'xinyu-1031';
+  var EXPIRY = new Date('2026-10-31T23:59:59+08:00');
+  var overlay = document.getElementById('gateOverlay');
+  var now = new Date();
+  if (now > EXPIRY) {
+    overlay.style.display = 'flex';
+    document.getElementById('gateForm').style.display = 'none';
+    document.getElementById('gateExpired').style.display = 'block';
+    document.getElementById('gateSubtitle').textContent = '此連結已關閉';
+    return;
+  }
+  if (sessionStorage.getItem('xinyuGate') === 'ok') return;
+  overlay.style.display = 'flex';
+  setTimeout(function () { document.getElementById('gatePass').focus(); }, 50);
+  document.getElementById('gatePass').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); checkGate(); }
+  });
+  window.checkGate = function () {
+    var v = (document.getElementById('gatePass').value || '').trim().toLowerCase();
+    if (v === PASSCODE) {
+      sessionStorage.setItem('xinyuGate', 'ok');
+      overlay.style.display = 'none';
+    } else {
+      document.getElementById('gateError').textContent = '通行碼不正確，請再試一次';
+    }
+  };
+})();
+</script>
 <div class="wrap">
   <header>
     <div class="logo-symbol">🌿</div>
