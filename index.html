@@ -198,6 +198,9 @@
   .gate-error { font-size: 12px; color: #8b4040; min-height: 18px; margin-top: 12px; letter-spacing: 0.05em; }
   .gate-msg { font-family: 'Noto Serif TC', serif; font-size: 15px; line-height: 1.9; color: var(--ink-mid); }
   .gate-foot { font-size: 11px; color: var(--ink-light); letter-spacing: 0.08em; margin-top: 24px; }
+  .gate-input:disabled, .gate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .gate-btn:disabled:hover { transform: none; opacity: 0.5; }
+  .gate-loading { font-size: 12px; color: var(--ink-light); letter-spacing: 0.08em; margin-top: 12px; min-height: 18px; }
 </style>
 </head>
 <body>
@@ -207,44 +210,124 @@
     <h2 class="gate-title">心語牌卡</h2>
     <p class="gate-subtitle" id="gateSubtitle">請輸入通行碼以進入</p>
     <div id="gateForm">
-      <input type="password" id="gatePass" class="gate-input" placeholder="passcode" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="gate-btn" type="button" onclick="checkGate()">進入</button>
+      <input type="password" id="gatePass" class="gate-input" placeholder="passcode" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+      <button class="gate-btn" id="gateBtn" type="button" onclick="checkGate()" disabled>進入</button>
       <p class="gate-error" id="gateError"></p>
+      <p class="gate-loading" id="gateLoading">正在連線⋯</p>
     </div>
     <div id="gateExpired" style="display:none">
-      <p class="gate-msg">此連結已於 2026/10/31 關閉<br>感謝您的參與</p>
+      <p class="gate-msg" id="gateExpiredMsg">此連結已關閉<br>感謝您的參與</p>
     </div>
     <p class="gate-foot">情緒探索 · 覺察引導</p>
   </div>
 </div>
 <script>
 (function () {
-  var PASSCODE = 'xinyu-1031';
-  var EXPIRY = new Date('2026-10-31T23:59:59+08:00');
+  var SHEET_ID = '1IY6cX18MHXRwgr-RsVWmXUI9Yt4FQe2MpXIZwLBygUI';
+  var SHEET_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&range=A2:B2';
   var overlay = document.getElementById('gateOverlay');
-  var now = new Date();
-  if (now > EXPIRY) {
+  var input = document.getElementById('gatePass');
+  var btn = document.getElementById('gateBtn');
+  var errorEl = document.getElementById('gateError');
+  var loadingEl = document.getElementById('gateLoading');
+  var subtitleEl = document.getElementById('gateSubtitle');
+  var formEl = document.getElementById('gateForm');
+  var expiredEl = document.getElementById('gateExpired');
+  var expiredMsgEl = document.getElementById('gateExpiredMsg');
+  var currentPasscode = null;
+
+  function showExpired(dateStr) {
     overlay.style.display = 'flex';
-    document.getElementById('gateForm').style.display = 'none';
-    document.getElementById('gateExpired').style.display = 'block';
-    document.getElementById('gateSubtitle').textContent = '此連結已關閉';
-    return;
+    formEl.style.display = 'none';
+    expiredEl.style.display = 'block';
+    subtitleEl.textContent = '此連結已關閉';
+    if (dateStr) expiredMsgEl.innerHTML = '此連結已於 ' + dateStr + ' 關閉<br>感謝您的參與';
   }
-  if (sessionStorage.getItem('xinyuGate') === 'ok') return;
-  overlay.style.display = 'flex';
-  setTimeout(function () { document.getElementById('gatePass').focus(); }, 50);
-  document.getElementById('gatePass').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); checkGate(); }
+
+  function showFetchError() {
+    overlay.style.display = 'flex';
+    loadingEl.textContent = '';
+    errorEl.textContent = '系統暫時無法連線，請重新整理頁面再試一次';
+  }
+
+  function parseCsv(text) {
+    // gviz CSV gives one row like: "xinyu-1031","2026-10-31"
+    var line = (text || '').split('\n')[0] || '';
+    var fields = [];
+    var cur = '', inQuote = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (c === '"') { inQuote = !inQuote; continue; }
+      if (c === ',' && !inQuote) { fields.push(cur); cur = ''; continue; }
+      cur += c;
+    }
+    fields.push(cur);
+    return fields.map(function (s) { return s.trim(); });
+  }
+
+  function parseExpiry(s) {
+    if (!s) return null;
+    // Accept "2026-10-31" or full ISO. Treat date-only as end-of-day Taipei (+08:00).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(s + 'T23:59:59+08:00');
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function init() {
+    overlay.style.display = 'flex';
+    fetch(SHEET_URL + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.text();
+      })
+      .then(function (text) {
+        var fields = parseCsv(text);
+        var passcode = (fields[0] || '').toLowerCase();
+        var expiry = parseExpiry(fields[1]);
+
+        if (expiry && new Date() > expiry) {
+          var d = expiry;
+          var dateStr = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
+          showExpired(dateStr);
+          return;
+        }
+        if (!passcode) {
+          // Fail closed: empty sheet means no one can enter.
+          showFetchError();
+          return;
+        }
+        currentPasscode = passcode;
+
+        if (sessionStorage.getItem('xinyuGate') === passcode) {
+          overlay.style.display = 'none';
+          return;
+        }
+
+        loadingEl.textContent = '';
+        subtitleEl.textContent = '請輸入通行碼以進入';
+        input.disabled = false;
+        btn.disabled = false;
+        setTimeout(function () { input.focus(); }, 50);
+      })
+      .catch(function () { showFetchError(); });
+  }
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !btn.disabled) { e.preventDefault(); checkGate(); }
   });
+
   window.checkGate = function () {
-    var v = (document.getElementById('gatePass').value || '').trim().toLowerCase();
-    if (v === PASSCODE) {
-      sessionStorage.setItem('xinyuGate', 'ok');
+    if (!currentPasscode) return;
+    var v = (input.value || '').trim().toLowerCase();
+    if (v === currentPasscode) {
+      sessionStorage.setItem('xinyuGate', currentPasscode);
       overlay.style.display = 'none';
     } else {
-      document.getElementById('gateError').textContent = '通行碼不正確，請再試一次';
+      errorEl.textContent = '通行碼不正確，請再試一次';
     }
   };
+
+  init();
 })();
 </script>
 <div class="wrap">
